@@ -84,9 +84,12 @@ El token se guarda **solo en tu navegador** (`localStorage`). No hay servidor qu
 
 ## Tira LED (Web Bluetooth)
 
-1. Enciende la tira y acércala.
-2. Pulsa **Tira LED** o **Conectar tira** en Ajustes.
-3. Elige el dispositivo en la ventana de Bluetooth.
+1. Enciende la tira y acércala (1–2 m).
+2. **Cierra la app del fabricante** (LED BLE, Happy Lighting, etc.): la tira solo admite **una conexión a la vez**.
+3. Pulsa **Tira LED** o **Conectar tira**: se abre la guía **Vincular tira LED**.
+4. Pulsa **Buscar tiras cercanas** y elige tu tira en la lista del navegador. Si no aparece, desenchúfala 5 segundos y repite.
+
+> Si abriste el enlace dentro de WhatsApp, Instagram o Facebook, ábrelo en **Chrome**: los navegadores internos de esas apps bloquean Web Bluetooth.
 
 Compatible con el protocolo habitual de **ELK-BLEDOM / LED BLE / Triones / Happy Lighting**:
 

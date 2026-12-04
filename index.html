@@ -155,6 +155,35 @@
     </div>
   </dialog>
 
+  <dialog id="bleDialog" class="sheet">
+    <div class="sheet-head">
+      <h2>Vincular tira LED</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="sheet-body">
+      <p class="muted" id="bleDiag">Comprobando compatibilidad…</p>
+      <ol class="steps">
+        <li>Cierra la app del fabricante (<b>LED BLE</b>, <b>Happy Lighting</b>, etc.). La tira solo acepta <b>una conexión a la vez</b>.</li>
+        <li>Enciende la tira; si no aparece, desenchúfala <b>5 segundos</b> y vuelve a conectarla.</li>
+        <li>Activa <b>Bluetooth</b> en el teléfono (y <b>Ubicación</b> en Android).</li>
+        <li>Pulsa <b>Buscar tiras cercanas</b> y elige tu tira en la lista del navegador.</li>
+      </ol>
+      <div class="row">
+        <button id="bleScanBtn" class="btn primary" type="button">Buscar tiras cercanas</button>
+        <button id="bleForgetBtn" class="btn ghost hidden" type="button">Desconectar tira</button>
+      </div>
+      <label class="field">Protocolo (si conecta pero no cambia de color)
+        <select id="bleProtocol2">
+          <option value="auto">Automático (recomendado)</option>
+          <option value="elk">ELK-BLEDOM / LED BLE / Lotus</option>
+          <option value="triones">Triones / Happy Lighting</option>
+        </select>
+      </label>
+      <p class="muted small" id="bleHint">La tira debe ser <b>Bluetooth LE</b>. Las tiras Wi‑Fi (Tuya / Smart Life) no aparecen en esta lista.</p>
+      <p class="muted small">En iPhone/iPad no existe Bluetooth web. Si abriste este enlace dentro de WhatsApp, Instagram o Facebook, ábrelo en <b>Chrome</b>.</p>
+    </div>
+  </dialog>
+
   <dialog id="settingsDialog" class="sheet">
     <div class="sheet-head">
       <h2>Ajustes</h2>

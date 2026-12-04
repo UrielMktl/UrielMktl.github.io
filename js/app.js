@@ -307,11 +307,39 @@ function updateSourceLabel() {
   else label.textContent = 'Audio del sistema';
 }
 
+const isIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent);
+const isInAppBrowser = () => /FBAN|FBAV|Instagram|Line\/|Twitter|WhatsApp|; wv\)/i.test(navigator.userAgent);
+
+function bleDiagText() {
+  if (isIOS()) return 'iPhone/iPad no permite Bluetooth web. Necesitas un Android con Chrome.';
+  if (!window.isSecureContext) return 'Necesitas abrir la app por HTTPS (https://urielmktl.github.io/) o en localhost.';
+  if (isInAppBrowser()) return 'Estás en el navegador de WhatsApp/Instagram u otra app. Abre el enlace en Chrome.';
+  if (!ble.supported) return 'Este navegador no tiene Bluetooth web. Usa Chrome en Android.';
+  return 'Listo: este navegador puede buscar tiras Bluetooth LE.';
+}
+
+function updateBleDiag() {
+  const el = $('#bleDiag');
+  if (el) el.textContent = bleDiagText();
+}
+
+function setBleProtocol(value) {
+  state.bleProtocol = value;
+  ble.setProtocol(value);
+  $('#bleProtocol').value = value;
+  $('#bleProtocol2').value = value;
+  saveSettings();
+  if (ble.connected) {
+    ble.family = ble.detectFamily(ble.name);
+    toast('Protocolo aplicado. Si no cambia el color, prueba el otro.', 'success', 4000);
+  }
+}
+
 function updateBleUI() {
   $('#bleChip').classList.toggle('on', ble.connected);
   $('#bleChipText').textContent = ble.connected ? (ble.name || 'Tira LED') : 'Tira LED';
   $('#bleConnectBtn').textContent = ble.connected ? 'Desconectar tira' : 'Conectar tira';
-  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const ios = isIOS();
   $('#bleStatus').textContent = ble.connected
     ? `Conectada: ${ble.name} · protocolo ${ble.family === 'triones' ? 'Triones' : 'ELK-BLEDOM'}. Los colores se envían en vivo.`
     : ios
@@ -319,6 +347,24 @@ function updateBleUI() {
       : !ble.supported
         ? 'Este navegador no tiene Web Bluetooth. Usa Chrome en Android o Edge/Chrome en la computadora.'
         : 'Compatible con tiras Bluetooth LE FFF0/FFF3. Si conecta pero no cambia de color, cambia el protocolo en el selector.';
+  const scan = $('#bleScanBtn');
+  if (scan) {
+    scan.disabled = ble.connected;
+    scan.textContent = ble.connected ? 'Conectada' : 'Buscar tiras cercanas';
+  }
+  $('#bleForgetBtn')?.classList.toggle('hidden', !ble.connected);
+  const hint = $('#bleHint');
+  if (hint) {
+    hint.textContent = ble.connected
+      ? `Conectada a ${ble.name || 'la tira'} (${ble.family === 'triones' ? 'Triones' : 'ELK-BLEDOM'}). Si los colores no cambian, prueba el otro protocolo.`
+      : 'La tira debe ser Bluetooth LE. Las tiras Wi‑Fi (Tuya / Smart Life) no aparecen en esta lista.';
+  }
+}
+
+function openBleDialog() {
+  updateBleUI();
+  updateBleDiag();
+  openDialog('#bleDialog');
 }
 
 function updateTransport() {
@@ -582,6 +628,11 @@ async function toggleBle() {
     toast('Tira LED desconectada.');
     return;
   }
+  const scan = $('#bleScanBtn');
+  if (scan) {
+    scan.disabled = true;
+    scan.textContent = 'Buscando…';
+  }
   try {
     ble.setProtocol(state.bleProtocol);
     const name = await ble.connect();
@@ -591,8 +642,18 @@ async function toggleBle() {
     const c = viz.mainColor || state.paletteRgb[0];
     const s = state.brightness;
     ble.setColor(Math.round(c[0] * s), Math.round(c[1] * s), Math.round(c[2] * s));
+    $('#bleDialog')?.close();
   } catch (err) {
-    toast(bleFriendlyError(err), 'error', 9000);
+    const msg = bleFriendlyError(err);
+    const hint = $('#bleHint');
+    if (hint) hint.textContent = msg;
+    toast(msg, 'error', 9000);
+  } finally {
+    const btn = $('#bleScanBtn');
+    if (btn && !ble.connected) {
+      btn.disabled = false;
+      btn.textContent = 'Buscar tiras cercanas';
+    }
   }
 }
 
@@ -631,7 +692,10 @@ function bindUI() {
       setSource('spotify');
     }
   });
-  $('#bleChip').addEventListener('click', toggleBle);
+  $('#bleChip').addEventListener('click', () => {
+    if (ble.connected) { toggleBle(); return; }
+    openBleDialog();
+  });
   $('#fullscreenBtn').addEventListener('click', toggleFullscreen);
   $('#updateBtn').addEventListener('click', updateApp);
   $('#updateNowBtn').addEventListener('click', updateApp);
@@ -732,16 +796,14 @@ function bindUI() {
     updateTimerStatus();
   });
 
-  $('#bleConnectBtn').addEventListener('click', toggleBle);
-  $('#bleProtocol').addEventListener('change', (e) => {
-    state.bleProtocol = e.target.value;
-    ble.setProtocol(state.bleProtocol);
-    saveSettings();
-    if (ble.connected) {
-      ble.family = ble.detectFamily(ble.name);
-      toast('Protocolo aplicado. Si no cambia el color, prueba el otro.', 'success', 4000);
-    }
+  $('#bleConnectBtn').addEventListener('click', () => {
+    if (ble.connected) { toggleBle(); return; }
+    openBleDialog();
   });
+  $('#bleScanBtn').addEventListener('click', toggleBle);
+  $('#bleForgetBtn').addEventListener('click', toggleBle);
+  $('#bleProtocol').addEventListener('change', (e) => setBleProtocol(e.target.value));
+  $('#bleProtocol2').addEventListener('change', (e) => setBleProtocol(e.target.value));
   $('#bleOffBtn').addEventListener('click', () => {
     if (!ble.connected) { toast('Conecta primero la tira LED.', 'error'); return; }
     ble.power(false);
@@ -804,6 +866,7 @@ function syncControls() {
   $('#brightnessOut').textContent = Math.round(state.brightness * 100) + '%';
   $('#bpmInput').value = state.manualBpm || '';
   $('#bleProtocol').value = state.bleProtocol;
+  $('#bleProtocol2').value = state.bleProtocol;
   $$('#effectTabs button').forEach((b) => {
     const on = b.dataset.effect === state.effect;
     b.classList.toggle('active', on);
