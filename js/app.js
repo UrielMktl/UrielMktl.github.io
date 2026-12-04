@@ -784,8 +784,26 @@ function loop(now) {
 
 /* ---------------- Arranque ---------------- */
 
+function setupApkBanner() {
+  const banner = $('#apkBanner');
+  if (!banner) return;
+  const installed =
+    window.matchMedia?.('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true ||
+    document.referrer.startsWith('android-app://');
+  if (installed || localStorage.getItem('luces.apk.banner') === 'off') {
+    banner.remove();
+    return;
+  }
+  $('#apkBannerClose')?.addEventListener('click', () => {
+    localStorage.setItem('luces.apk.banner', 'off');
+    banner.remove();
+  });
+}
+
 async function boot() {
   loadSettings();
+  setupApkBanner();
 
   // En móvil no existe captura de audio del sistema: se usa el micrófono.
   if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {

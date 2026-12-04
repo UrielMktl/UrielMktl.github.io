@@ -141,6 +141,68 @@ button { -webkit-tap-highlight-color: transparent; }
 .icon-btn:disabled { opacity: 0.32; cursor: default; }
 .icon-btn:disabled:hover { background: transparent; color: var(--muted); }
 
+/* ---------- Aviso de descarga APK ---------- */
+.apk-banner {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 64px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 19;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 9px 8px 12px;
+  border-radius: 999px;
+  background: rgba(12, 14, 24, 0.78);
+  border: 1px solid rgba(30, 215, 96, 0.32);
+  box-shadow: 0 18px 46px -20px rgba(30, 215, 96, 0.75);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  max-width: calc(100% - 24px);
+  animation: apkIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.apk-banner-ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(30, 215, 96, 0.14);
+  color: #1ed760;
+  flex: none;
+}
+.apk-banner-ico svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.apk-banner-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+.apk-banner-text strong { font-size: 12.5px; font-weight: 650; letter-spacing: 0.01em; white-space: nowrap; }
+.apk-banner-text span { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.apk-banner-btn {
+  flex: none;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: #1ed760;
+  color: #04140a;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+.apk-banner-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.apk-banner-close {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.apk-banner-close:hover { background: rgba(255, 255, 255, 0.08); color: var(--text); }
+
 /* ---------- HUD ---------- */
 .hud {
   position: fixed;
@@ -610,6 +672,7 @@ kbd {
 @keyframes eq { 0%, 100% { height: 5px; } 50% { height: 18px; } }
 @keyframes toastIn { from { opacity: 0; transform: translateY(-8px) scale(0.98); } to { opacity: 1; transform: none; } }
 @keyframes sheetIn { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes apkIn { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1040px) {
@@ -628,6 +691,12 @@ kbd {
   .brand-sub { display: none; }
   .brand-name { font-size: 13px; }
   .top-actions { gap: 4px; }
+  .apk-banner { top: calc(env(safe-area-inset-top) + 56px); gap: 8px; padding: 7px 8px 7px 10px; }
+  .apk-banner-ico { width: 26px; height: 26px; }
+  .apk-banner-ico svg { width: 15px; height: 15px; }
+  .apk-banner-text span { display: none; }
+  .apk-banner-text strong { font-size: 12px; }
+  .apk-banner-btn { padding: 6px 11px; font-size: 11.5px; }
   .chip { height: 34px; padding: 0 11px; }
   .chip span { display: none; }
   .icon-btn { width: 34px; height: 34px; }
