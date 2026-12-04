@@ -158,8 +158,9 @@ El redirect URI se calcula solo con el origen y la ruta de la app; puedes copiar
 | Spotify no conecta | Revisa que tu cuenta esté en **User Management** y que el dueño tenga Premium. |
 | No aparece “compartir audio” | En Chrome/Edge elige una **pestaña** y activa “Compartir audio de la pestaña”, o comparte **toda la pantalla** con audio del sistema. |
 | No hay sonido en el visualizador | Sube el volumen, revisa el permiso del micrófono y elige la fuente correcta. |
-| Web Bluetooth no aparece | Usa Chrome/Edge, `localhost`/`127.0.0.1` o HTTPS, y Bluetooth encendido. |
-| La tira no responde | Prueba con la app del fabricante; puede usar otro protocolo. |
+| Web Bluetooth no aparece | En iPhone/iPad no existe: usa **Android con Chrome**. En Android activa Bluetooth, Ubicación y el permiso «Dispositivos cercanos», y abre por HTTPS. |
+| La tira no aparece en la lista | Cierra la **app del fabricante** (solo admite una conexión a la vez), apaga y enciende la tira y acércala. Debe ser **Bluetooth LE**, no Wi‑Fi. |
+| Conecta pero no cambia de color | Cambia el **protocolo** en Ajustes → Tira LED: `ELK-BLEDOM` o `Triones / Happy Lighting`. |
 | El puerto 8080 está ocupado | `set PORT=8081 && node server.js` y actualiza el Redirect URI. |
 
 ---

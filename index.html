@@ -187,7 +187,25 @@
           <button id="bleConnectBtn" class="btn" type="button">Conectar tira</button>
           <button id="bleOffBtn" class="btn ghost" type="button">Apagar</button>
         </div>
-        <p class="muted small" id="bleStatus">Compatible con tiras ELK-BLEDOM / LED BLE / Triones (servicio FFF0, característica FFF3). Web Bluetooth funciona en Chrome o Edge, en localhost o HTTPS.</p>
+        <label class="field">Protocolo de la tira
+          <select id="bleProtocol">
+            <option value="auto">Automático (recomendado)</option>
+            <option value="elk">ELK-BLEDOM / LED BLE / Lotus</option>
+            <option value="triones">Triones / Happy Lighting</option>
+          </select>
+        </label>
+        <p class="muted small" id="bleStatus">Compatible con tiras Bluetooth LE de servicio FFF0/FFF3. Web Bluetooth funciona en Chrome (Android) o Edge/Chrome en la computadora, siempre por HTTPS.</p>
+        <details class="ble-help">
+          <summary>No aparece mi tira o no conecta</summary>
+          <ul class="muted small">
+            <li>Solo funciona en <strong>Android con Chrome</strong> (o Edge/Chrome en PC). En iPhone/iPad no existe Bluetooth web.</li>
+            <li>Cierra la app del fabricante (Happy Lighting, LED BLE, etc.): la tira acepta <strong>una sola conexión</strong> a la vez.</li>
+            <li>Apaga y enciende la tira, y acerca el teléfono a 1–2 metros.</li>
+            <li>Activa <strong>Bluetooth</strong> y, en Android, la <strong>Ubicación</strong> y el permiso «Dispositivos cercanos» para Chrome.</li>
+            <li>Debe ser una tira <strong>Bluetooth LE</strong>: las tiras Wi‑Fi (Tuya / Smart Life) no aparecen en esta lista.</li>
+            <li>Si conecta pero no cambia de color, prueba otro <strong>protocolo</strong> en el selector de arriba.</li>
+          </ul>
+        </details>
       </section>
 
       <section>

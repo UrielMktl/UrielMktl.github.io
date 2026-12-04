@@ -641,6 +641,23 @@ option { background: #0c0e18; }
 .btn.primary:hover { filter: brightness(1.07); }
 .btn.ghost { background: transparent; border-color: var(--line); color: var(--muted); }
 .btn.ghost:hover { color: var(--text); }
+.ble-help {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 9px 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.ble-help summary {
+  cursor: pointer;
+  font-size: 11.5px;
+  color: var(--text);
+  list-style: none;
+}
+.ble-help summary::-webkit-details-marker { display: none; }
+.ble-help summary::before { content: "? "; color: var(--accent); font-weight: 700; }
+.ble-help[open] summary { margin-bottom: 8px; }
+.ble-help ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 6px; }
+.ble-help li { line-height: 1.45; }
 code {
   font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
   font-size: 10.5px;
