@@ -140,6 +140,20 @@ button { -webkit-tap-highlight-color: transparent; }
 .icon-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .icon-btn:disabled { opacity: 0.32; cursor: default; }
 .icon-btn:disabled:hover { background: transparent; color: var(--muted); }
+.icon-btn.spinning svg { animation: spin 0.9s linear infinite; }
+.icon-btn.has-update { color: #37f5a5; }
+.update-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #37f5a5;
+  box-shadow: 0 0 9px #37f5a5;
+  pointer-events: none;
+}
+#updateBtn { position: relative; }
 
 /* ---------- Aviso de descarga APK ---------- */
 .apk-banner {
@@ -690,6 +704,7 @@ kbd {
 @keyframes toastIn { from { opacity: 0; transform: translateY(-8px) scale(0.98); } to { opacity: 1; transform: none; } }
 @keyframes sheetIn { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: none; } }
 @keyframes apkIn { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1040px) {
@@ -738,6 +753,15 @@ kbd {
   .sheet { width: calc(100% - 16px); border-radius: 20px; }
   .sheet-body { padding: 18px 16px 22px; }
   .brand-mark i { width: 7px; height: 7px; }
+}
+/* La barra tiene 6 iconos: en pantallas muy angostas se compacta. */
+@media (max-width: 380px) {
+  .topbar { padding-left: 10px; padding-right: 10px; gap: 6px; }
+  .top-actions { gap: 2px; }
+  .icon-btn { width: 30px; height: 30px; }
+  .icon-btn svg { width: 15px; height: 15px; }
+  .chip { height: 30px; padding: 0 9px; }
+  .brand-name { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; }

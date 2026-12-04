@@ -16,6 +16,7 @@ const viz = new Visualizer($('#stage'));
 const ble = new LedStrip();
 
 const SETTINGS_KEY = 'luces.settings.v1';
+const PUBLISHED_KEY = 'luces.publishedAt';
 const paletteCache = new Map();
 
 const state = {
@@ -89,6 +90,71 @@ function saveSettings() {
 function saveSoon() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveSettings, 250);
+}
+
+/* ---------------- Actualización ---------------- */
+
+function formatPublished(stamp) {
+  const d = new Date(stamp);
+  if (Number.isNaN(d.getTime())) return '';
+  try {
+    return d.toLocaleString('es-MX', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return d.toLocaleString();
+  }
+}
+
+async function fetchPublishedStamp() {
+  try {
+    const res = await fetch(`index.html?check=${Date.now()}`, { method: 'HEAD', cache: 'no-store' });
+    return res.ok ? (res.headers.get('last-modified') || '') : '';
+  } catch {
+    return '';
+  }
+}
+
+function markUpdateAvailable(on) {
+  $('#updateDot')?.classList.toggle('hidden', !on);
+  $('#updateBtn')?.classList.toggle('has-update', on);
+}
+
+async function checkForUpdate({ initial = false, notify = false } = {}) {
+  const stamp = await fetchPublishedStamp();
+  if (!stamp) return false;
+  const info = $('#versionInfo');
+  if (info) info.textContent = 'Publicada: ' + formatPublished(stamp);
+  const seen = localStorage.getItem(PUBLISHED_KEY);
+  if (initial || !seen) {
+    localStorage.setItem(PUBLISHED_KEY, stamp);
+    markUpdateAvailable(false);
+    return false;
+  }
+  const available = new Date(stamp).getTime() > new Date(seen).getTime();
+  markUpdateAvailable(available);
+  if (available && notify) toast('Hay una versión nueva. Pulsa ↻ para actualizar.', 'info', 6000);
+  return available;
+}
+
+async function updateApp() {
+  $('#updateBtn')?.classList.add('spinning');
+  $('#updateNowBtn')?.setAttribute('disabled', '');
+  toast('Actualizando a la última versión…', 'info', 2500);
+  try {
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister()));
+    }
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+  } catch {
+    // Seguimos con la recarga aunque falle la limpieza.
+  }
+  localStorage.removeItem(PUBLISHED_KEY);
+  const url = new URL(location.href);
+  url.searchParams.set('v', Date.now().toString(36));
+  location.replace(url.toString());
 }
 
 /* ---------------- Paletas ---------------- */
@@ -567,9 +633,12 @@ function bindUI() {
   });
   $('#bleChip').addEventListener('click', toggleBle);
   $('#fullscreenBtn').addEventListener('click', toggleFullscreen);
+  $('#updateBtn').addEventListener('click', updateApp);
+  $('#updateNowBtn').addEventListener('click', updateApp);
   $('#settingsBtn').addEventListener('click', () => {
     syncClientInputs();
     openDialog('#settingsDialog');
+    checkForUpdate();
   });
   $('#bpmBadge').addEventListener('click', () => {
     syncClientInputs();
@@ -882,8 +951,22 @@ async function boot() {
   updateSourceUI();
   updatePlayerUI();
 
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (location.protocol.startsWith('http')) {
+    if (new URLSearchParams(location.search).has('v')) {
+      history.replaceState(null, '', location.pathname + location.hash);
+    }
+    checkForUpdate({ initial: true });
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+        .then((reg) => reg.update().catch(() => {}))
+        .catch(() => {});
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) checkForUpdate({ notify: true });
+    });
+    setInterval(() => {
+      if (!document.hidden) checkForUpdate({ notify: true });
+    }, 15 * 60 * 1000);
   }
 }
 

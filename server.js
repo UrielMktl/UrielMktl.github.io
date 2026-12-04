@@ -62,6 +62,7 @@ const server = http.createServer((req, res) => {
       res.writeHead(200, {
         'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream',
         'Cache-Control': 'no-store',
+        'Last-Modified': (stat?.mtime || new Date()).toUTCString(),
       });
       res.end(data);
     });

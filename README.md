@@ -17,7 +17,7 @@ El APK es una **Trusted Web Activity**: abre la web a pantalla completa usando C
 2. En el teléfono, abre el archivo y permite **instalar apps de origen desconocido** cuando lo pida.
 3. Abre **Luces** desde el cajón de apps.
 
-La app carga siempre la última versión publicada en GitHub Pages, así que no hace falta reinstalar el APK para recibir mejoras.
+La app carga siempre la última versión publicada en GitHub Pages, así que no hace falta reinstalar el APK para recibir mejoras. Si al abrirla no ves los últimos cambios, pulsa el botón **↻** de la barra superior (o **Ajustes → Actualización → Actualizar ahora**): limpia la caché y el service worker, y recarga la versión más reciente.
 
 > El APK se compila automáticamente con GitHub Actions (`.github/workflows/android.yml`) en cada cambio dentro de `android/`. El certificado de firma y su huella SHA-256 están en `android/` y `.well-known/assetlinks.json`, que es lo que permite que Chrome abra la web sin barra de direcciones.
 

@@ -1,4 +1,4 @@
-const CACHE = 'luces-v1';
+const CACHE = 'luces-v2';
 const ASSETS = [
   './',
   './index.html',
