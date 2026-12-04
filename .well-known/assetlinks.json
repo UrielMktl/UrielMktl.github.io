@@ -1,0 +1,10 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.luces.app",
+    "sha256_cert_fingerprints": [
+      "07:01:68:34:9A:21:47:5A:03:4E:E7:0F:0F:7B:CB:BE:8D:5F:AE:8E:BD:49:C7:4F:E3:B8:23:C1:10:69:29:B3"
+    ]
+  }
+}]

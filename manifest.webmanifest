@@ -1,0 +1,18 @@
+{
+  "name": "Luces · música reactiva",
+  "short_name": "Luces",
+  "description": "Luces que siguen la música de Spotify, el micrófono o el audio de tu sistema. Controla también una tira LED por Bluetooth.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#04050a",
+  "theme_color": "#04050a",
+  "lang": "es",
+  "categories": ["music", "entertainment", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

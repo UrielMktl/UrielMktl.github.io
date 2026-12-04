@@ -1,0 +1,15 @@
+# Android build output
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.iml
+.idea/
+
+# Artefactos locales
+Luces.apk
+luces.apk
+
+# Sistema
+.DS_Store
+Thumbs.db

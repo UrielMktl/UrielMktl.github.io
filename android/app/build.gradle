@@ -1,0 +1,59 @@
+plugins {
+  id 'com.android.application'
+}
+
+def keystorePropsFile = rootProject.file('keystore.properties')
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+  keystoreProps.load(new FileInputStream(keystorePropsFile))
+}
+
+android {
+  namespace 'com.luces.app'
+  compileSdk 34
+
+  defaultConfig {
+    applicationId 'com.luces.app'
+    minSdk 23
+    targetSdk 34
+    versionCode 1
+    versionName '1.0'
+    manifestPlaceholders = [
+      siteUrl : (project.findProperty('siteUrl') ?: 'https://urielmktl.github.io/'),
+      siteHost: (project.findProperty('siteHost') ?: 'urielmktl.github.io')
+    ]
+  }
+
+  signingConfigs {
+    release {
+      if (keystorePropsFile.exists()) {
+        storeFile rootProject.file(keystoreProps.getProperty('storeFile'))
+        storeType keystoreProps.getProperty('storeType', 'PKCS12')
+        storePassword keystoreProps.getProperty('storePassword')
+        keyAlias keystoreProps.getProperty('keyAlias')
+        keyPassword keystoreProps.getProperty('keyPassword')
+      }
+    }
+  }
+
+  buildTypes {
+    release {
+      minifyEnabled false
+      shrinkResources false
+      signingConfig signingConfigs.release
+    }
+    debug {
+      applicationIdSuffix '.debug'
+    }
+  }
+
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+}
+
+dependencies {
+  implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+  implementation 'androidx.appcompat:appcompat:1.7.0'
+}
