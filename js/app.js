@@ -786,6 +786,14 @@ function loop(now) {
 
 async function boot() {
   loadSettings();
+
+  // En móvil no existe captura de audio del sistema: se usa el micrófono.
+  if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+    $('#sourceTabs [data-source="system"]')?.remove();
+    $('#sourceTabs [data-source="mic"]')?.setAttribute('title', 'Escucha lo que suena alrededor (en el teléfono usa el altavoz)');
+    if (state.source === 'system') state.source = 'mic';
+  }
+
   buildPalettes();
   syncControls();
   syncClientInputs();
