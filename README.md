@@ -11,15 +11,15 @@ No necesita backend ni dependencias: es HTML + CSS + JavaScript puro.
 
 ## App Android (APK)
 
-El APK es una **Trusted Web Activity**: abre la web a pantalla completa usando Chrome, así que conserva el micrófono, el audio y **Web Bluetooth** (la tira LED) sin reimplementar nada.
+El APK es una **app independiente** (WebView propia, ya no abre Chrome) y **funciona sin internet**: la web va empaquetada dentro del APK. El Bluetooth de la tira LED usa un **puente nativo**, así que no depende de Web Bluetooth ni del navegador.
 
 1. Descarga **`Luces.apk`** desde la web (icono ⤓ arriba) o desde [Releases](https://github.com/UrielMktl/UrielMktl.github.io/releases/latest).
 2. En el teléfono, abre el archivo y permite **instalar apps de origen desconocido** cuando lo pida.
 3. Abre **Luces** desde el cajón de apps.
 
-La app carga siempre la última versión publicada en GitHub Pages, así que no hace falta reinstalar el APK para recibir mejoras. Si al abrirla no ves los últimos cambios, pulsa el botón **↻** de la barra superior (o **Ajustes → Actualización → Actualizar ahora**): limpia la caché y el service worker, y recarga la versión más reciente.
+Con internet, la app carga la última versión publicada en GitHub Pages (y el botón **↻** limpia la caché). Sin internet, abre automáticamente la copia empaquetada: funcionan **Demo**, **Micrófono**, **Tira LED** y los ajustes. **Spotify necesita conexión**, por eso en modo offline avisa que no está disponible.
 
-> El APK se compila automáticamente con GitHub Actions (`.github/workflows/android.yml`) en cada cambio dentro de `android/`. El certificado de firma y su huella SHA-256 están en `android/` y `.well-known/assetlinks.json`, que es lo que permite que Chrome abra la web sin barra de direcciones.
+> El APK se compila automáticamente con GitHub Actions (`.github/workflows/android.yml`) en cada cambio de la web o de `android/`. El certificado de firma está en `android/`; la huella SHA-256 de `.well-known/assetlinks.json` permite que los enlaces al sitio abran la app.
 
 ---
 
@@ -82,25 +82,32 @@ El token se guarda **solo en tu navegador** (`localStorage`). No hay servidor qu
 
 ---
 
-## Tira LED (Web Bluetooth)
+## Tira LED (Bluetooth)
 
 1. Enciende la tira y acércala (1–2 m).
-2. **Cierra la app del fabricante** (LED BLE, Happy Lighting, etc.): la tira solo admite **una conexión a la vez**.
+2. **Cierra la app del fabricante** (LED LAMP, LED BLE, Happy Lighting, etc.): la tira solo admite **una conexión a la vez**.
 3. Pulsa **Tira LED** o **Conectar tira**: se abre la guía **Vincular tira LED**.
-4. Pulsa **Buscar tiras cercanas** y elige tu tira en la lista del navegador. Si no aparece, desenchúfala 5 segundos y repite.
+4. Pulsa **Buscar tiras cercanas** y elige tu tira. Si no aparece, desenchúfala 5 segundos y repite.
 
-> Si abriste el enlace dentro de WhatsApp, Instagram o Facebook, ábrelo en **Chrome**: los navegadores internos de esas apps bloquean Web Bluetooth.
+En el **APK** la búsqueda la hace la app (Bluetooth nativo). En la **web** se usa Web Bluetooth: abre el enlace en **Chrome** (Android) o Edge/Chrome (PC), nunca dentro de WhatsApp/Instagram/Facebook.
 
-Compatible con el protocolo habitual de **ELK-BLEDOM / LED BLE / Triones / Happy Lighting**:
+Protocolos compatibles:
 
-- Servicio `FFF0`, característica `FFF3` (también prueba `FFE0`, `FFE5`, `FF00`).
-- Color: `7E 00 05 03 RR GG BB 00 EF`.
-- Encendido: `7E 00 04 F0 00 01 FF 00 EF`.
-- Apagado: `7E 00 04 00 00 00 FF 00 EF`.
+- **LED LAMP (Tanguixing) / LEDBLE** — servicio `FFE0`, característica `FFE1`:
+  - Color: `7E FF 05 03 RR GG BB FF EF`
+  - Encendido: `7E FF 04 01 FF FF FF FF EF`
+  - Apagado: `7E FF 04 00 FF FF FF FF EF`
+  - Brillo: `7E FF 01 BB 00 FF FF FF EF`
+- **ELK-BLEDOM / LED BLE / Lotus** — servicio `FFF0`, característica `FFF3`:
+  - Color: `7E 00 05 03 RR GG BB 00 EF`
+  - Encendido: `7E 00 04 F0 00 01 FF 00 EF`
+  - Apagado: `7E 00 04 00 00 00 FF 00 EF`
+- **Triones / Happy Lighting** — servicio `FFF0`, característica `FFF3`:
+  - Color: `56 RR GG BB 00 F0 AA`
 
-Requiere **Chrome o Edge** en escritorio o **Chrome en Android**, y contexto seguro (`localhost`, `127.0.0.1` o HTTPS). En iPhone, Web Bluetooth no está disponible.
+La app elige el protocolo automáticamente según la característica Bluetooth; si conecta pero no cambia de color, cámbialo a mano en **Ajustes → Tira LED → Protocolo**.
 
-> Si tu tira usa otro protocolo (por ejemplo WiFi, DMX o una app propietaria), la vista en pantalla funciona igual; solo no podrás enviarle colores por Bluetooth.
+> Si tu tira es **Wi‑Fi** (Tuya / Smart Life) no aparece por Bluetooth. La vista en pantalla funciona igual, pero no podrás enviarle colores.
 
 ---
 
@@ -128,7 +135,7 @@ luces/
 │  ├─ spotify.js      # OAuth PKCE + Web API
 │  ├─ audio.js        # micrófono/sistema, FFT, beats, demo
 │  ├─ visualizer.js   # canvas y efectos
-│  ├─ bluetooth.js    # tira LED (ELK-BLEDOM/Triones)
+│  ├─ bluetooth.js    # tira LED (LED LAMP/ELK-BLEDOM/Triones)
 │  ├─ palette.js      # paletas y color de portada
 │  ├─ util.js         # utilidades
 │  └─ config.js       # Client ID opcional y redirect URI
@@ -136,7 +143,11 @@ luces/
 ├─ manifest.webmanifest
 ├─ sw.js
 ├─ server.js          # servidor local sin dependencias
-└─ iniciar.bat
+├─ iniciar.bat
+└─ android/           # app independiente (WebView + Bluetooth nativo)
+   └─ app/src/main/java/com/luces/app/
+      ├─ MainActivity.java   # WebView, offline y micrófono
+      └─ BleBridge.java      # Bluetooth nativo de la tira
 ```
 
 ---
@@ -163,7 +174,9 @@ El redirect URI se calcula solo con el origen y la ruta de la app; puedes copiar
 | No hay sonido en el visualizador | Sube el volumen, revisa el permiso del micrófono y elige la fuente correcta. |
 | Web Bluetooth no aparece | En iPhone/iPad no existe: usa **Android con Chrome**. En Android activa Bluetooth, Ubicación y el permiso «Dispositivos cercanos», y abre por HTTPS. |
 | La tira no aparece en la lista | Cierra la **app del fabricante** (solo admite una conexión a la vez), apaga y enciende la tira y acércala. Debe ser **Bluetooth LE**, no Wi‑Fi. |
-| Conecta pero no cambia de color | Cambia el **protocolo** en Ajustes → Tira LED: `ELK-BLEDOM` o `Triones / Happy Lighting`. |
+| Conecta pero no cambia de color | Cambia el **protocolo** en Ajustes → Tira LED: `LED LAMP (Tanguixing)`, `ELK-BLEDOM` o `Triones / Happy Lighting`. |
+| La app no abre sin internet | Instala la versión **1.1 o superior**: incluye la web empaquetada y arranca sin conexión. |
+| Spotify no conecta en el APK | Spotify necesita internet; sin conexión usa **Micrófono** o **Demo**. |
 | El puerto 8080 está ocupado | `set PORT=8081 && node server.js` y actualiza el Redirect URI. |
 
 ---

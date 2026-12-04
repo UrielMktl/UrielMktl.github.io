@@ -18,6 +18,9 @@ const ble = new LedStrip();
 const SETTINGS_KEY = 'luces.settings.v1';
 const PUBLISHED_KEY = 'luces.publishedAt';
 const paletteCache = new Map();
+// Copia empaquetada dentro del APK (se usa cuando no hay internet).
+const OFFLINE_COPY = location.hostname === 'appassets.androidplatform.net';
+const OFFLINE_SPOTIFY_MSG = 'Sin conexión: Spotify necesita internet. Conéctate y vuelve a abrir la app.';
 
 const state = {
   source: 'demo',
@@ -70,7 +73,7 @@ function loadSettings() {
     }
   }
   if (Number.isFinite(s.manualBpm)) state.manualBpm = s.manualBpm;
-  if (s.bleProtocol === 'elk' || s.bleProtocol === 'triones') state.bleProtocol = s.bleProtocol;
+  if (['elk', 'triones', 'ledlamp'].includes(s.bleProtocol)) state.bleProtocol = s.bleProtocol;
   ble.setProtocol(state.bleProtocol);
 }
 
@@ -310,7 +313,14 @@ function updateSourceLabel() {
 const isIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent);
 const isInAppBrowser = () => /FBAN|FBAV|Instagram|Line\/|Twitter|WhatsApp|; wv\)/i.test(navigator.userAgent);
 
+function bleFamilyName() {
+  if (ble.family === 'triones') return 'Triones';
+  if (ble.family === 'ledlamp') return 'LED LAMP';
+  return 'ELK-BLEDOM';
+}
+
 function bleDiagText() {
+  if (ble.native) return 'App instalada: Bluetooth nativo listo. No necesitas Chrome ni internet para la tira.';
   if (isIOS()) return 'iPhone/iPad no permite Bluetooth web. Necesitas un Android con Chrome.';
   if (!window.isSecureContext) return 'Necesitas abrir la app por HTTPS (https://urielmktl.github.io/) o en localhost.';
   if (isInAppBrowser()) return 'Estás en el navegador de WhatsApp/Instagram u otra app. Abre el enlace en Chrome.';
@@ -330,8 +340,9 @@ function setBleProtocol(value) {
   $('#bleProtocol2').value = value;
   saveSettings();
   if (ble.connected) {
-    ble.family = ble.detectFamily(ble.name);
+    ble.family = ble.familyFor(ble.name, ble.charUuid);
     toast('Protocolo aplicado. Si no cambia el color, prueba el otro.', 'success', 4000);
+    updateBleUI();
   }
 }
 
@@ -341,12 +352,14 @@ function updateBleUI() {
   $('#bleConnectBtn').textContent = ble.connected ? 'Desconectar tira' : 'Conectar tira';
   const ios = isIOS();
   $('#bleStatus').textContent = ble.connected
-    ? `Conectada: ${ble.name} · protocolo ${ble.family === 'triones' ? 'Triones' : 'ELK-BLEDOM'}. Los colores se envían en vivo.`
-    : ios
-      ? 'En iPhone/iPad no existe Bluetooth web. Abre la app en un Android con Chrome.'
-      : !ble.supported
-        ? 'Este navegador no tiene Web Bluetooth. Usa Chrome en Android o Edge/Chrome en la computadora.'
-        : 'Compatible con tiras Bluetooth LE FFF0/FFF3. Si conecta pero no cambia de color, cambia el protocolo en el selector.';
+    ? `Conectada: ${ble.name} · protocolo ${bleFamilyName()}. Los colores se envían en vivo.`
+    : ble.native
+      ? 'Bluetooth nativo de la app: busca y conecta tu tira sin Chrome. Si conecta pero no cambia de color, prueba otro protocolo.'
+      : ios
+        ? 'En iPhone/iPad no existe Bluetooth web. Abre la app en un Android con Chrome.'
+        : !ble.supported
+          ? 'Este navegador no tiene Web Bluetooth. Usa Chrome en Android o Edge/Chrome en la computadora.'
+          : 'Compatible con tiras Bluetooth LE FFF0/FFF3. Si conecta pero no cambia de color, cambia el protocolo en el selector.';
   const scan = $('#bleScanBtn');
   if (scan) {
     scan.disabled = ble.connected;
@@ -356,9 +369,10 @@ function updateBleUI() {
   const hint = $('#bleHint');
   if (hint) {
     hint.textContent = ble.connected
-      ? `Conectada a ${ble.name || 'la tira'} (${ble.family === 'triones' ? 'Triones' : 'ELK-BLEDOM'}). Si los colores no cambian, prueba el otro protocolo.`
+      ? `Conectada a ${ble.name || 'la tira'} (${bleFamilyName()}). Si los colores no cambian, prueba el otro protocolo.`
       : 'La tira debe ser Bluetooth LE. Las tiras Wi‑Fi (Tuya / Smart Life) no aparecen en esta lista.';
   }
+  $('#bleBrowserNote')?.classList.toggle('hidden', ble.native);
 }
 
 function openBleDialog() {
@@ -392,6 +406,11 @@ function updateSourceUI() {
 
 async function setSource(source) {
   if (source === state.source) return;
+
+  if (source === 'spotify' && OFFLINE_COPY) {
+    toast(OFFLINE_SPOTIFY_MSG, 'error', 6000);
+    return;
+  }
 
   if (source === 'spotify' && !spotify.connected) {
     openDialog('#spotifyDialog');
@@ -714,6 +733,7 @@ function bindUI() {
   $$('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
 
   $('#connectSpotifyBtn').addEventListener('click', async () => {
+    if (OFFLINE_COPY) { toast(OFFLINE_SPOTIFY_MSG, 'error', 6000); return; }
     const id = $('#clientIdInput2').value.trim() || spotify.clientId;
     if (!id) { toast('Pega tu Client ID de Spotify.', 'error'); return; }
     spotify.setClientId(id);
@@ -730,6 +750,7 @@ function bindUI() {
   });
 
   $('#loginBtn').addEventListener('click', async () => {
+    if (OFFLINE_COPY) { toast(OFFLINE_SPOTIFY_MSG, 'error', 6000); return; }
     const id = $('#clientIdInput').value.trim() || spotify.clientId;
     if (!id) { toast('Escribe un Client ID.', 'error'); return; }
     spotify.setClientId(id);
@@ -839,16 +860,16 @@ function bindUI() {
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     installPrompt = e;
-    $('#installBtn').classList.remove('hidden');
+    $('#installBtn')?.classList.remove('hidden');
   });
-  $('#installBtn').addEventListener('click', async () => {
+  $('#installBtn')?.addEventListener('click', async () => {
     if (!installPrompt) return;
     installPrompt.prompt();
     await installPrompt.userChoice.catch(() => {});
     installPrompt = null;
-    $('#installBtn').classList.add('hidden');
+    $('#installBtn')?.classList.add('hidden');
   });
-  window.addEventListener('appinstalled', () => $('#installBtn').classList.add('hidden'));
+  window.addEventListener('appinstalled', () => $('#installBtn')?.classList.add('hidden'));
 
   ble.onDisconnect = () => {
     updateBleUI();
@@ -960,6 +981,13 @@ function loop(now) {
 
 function setupApkBanner() {
   const banner = $('#apkBanner');
+  // Dentro del APK no tiene sentido ofrecer descargar el APK.
+  if (window.LucesNative) {
+    banner?.remove();
+    $('#apkBtn')?.remove();
+    $('#installBtn')?.remove();
+    return;
+  }
   if (!banner) return;
   const installed =
     window.matchMedia?.('(display-mode: standalone)').matches ||

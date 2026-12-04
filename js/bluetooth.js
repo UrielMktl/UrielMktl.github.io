@@ -3,31 +3,53 @@ import { sleep } from './util.js';
 const SERVICE_NUMBERS = [0xfff0, 0xffe0, 0xffe5, 0xff00];
 const toUuid = (n) => '0000' + n.toString(16).padStart(4, '0') + '-0000-1000-8000-00805f9b34fb';
 
+const nativeBridge = () => (typeof window !== 'undefined' ? window.LucesNative : null);
+const bytesToHex = (bytes) => Array.from(bytes, (b) => (b & 255).toString(16).padStart(2, '0')).join('');
+
 export class LedStrip {
   constructor() {
     this.device = null;
     this.char = null;
     this.connected = false;
     this.name = '';
+    this.charUuid = '';
     this.protocol = 'auto';
     this.family = 'elk';
     this.onDisconnect = null;
+    this.onError = null;
+  }
+
+  // En el APK hay un puente Bluetooth nativo (sin Chrome ni Web Bluetooth).
+  get native() {
+    const n = nativeBridge();
+    return !!n && typeof n.pickDevice === 'function';
   }
 
   get supported() {
-    return typeof navigator !== 'undefined' && !!navigator.bluetooth;
+    return this.native || (typeof navigator !== 'undefined' && !!navigator.bluetooth);
   }
 
   setProtocol(value) {
-    this.protocol = value === 'elk' || value === 'triones' ? value : 'auto';
+    this.protocol = ['elk', 'triones', 'ledlamp'].includes(value) ? value : 'auto';
+  }
+
+  // Elige el protocolo según la característica encontrada y el nombre del equipo.
+  familyFor(name = '', charUuid = '') {
+    if (this.protocol !== 'auto') return this.protocol;
+    const u = String(charUuid || '').toLowerCase();
+    if (u.includes('0000ffe1')) return 'ledlamp';
+    if (/triones|happy|duoco|ledlight/i.test(name)) return 'triones';
+    if (/ledble|led[\s_-]*lamp|tangui/i.test(name)) return 'ledlamp';
+    return 'elk';
   }
 
   detectFamily(name = '') {
-    if (this.protocol === 'elk' || this.protocol === 'triones') return this.protocol;
-    return /triones|happy|duoco|ledlight/i.test(name) ? 'triones' : 'elk';
+    return this.familyFor(name, this.charUuid);
   }
 
   async connect() {
+    if (this.native) return this.connectNative();
+
     if (!this.supported) {
       const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
       throw new Error(ios
@@ -43,6 +65,7 @@ export class LedStrip {
     this.device.addEventListener('gattserverdisconnected', () => {
       this.connected = false;
       this.char = null;
+      this.charUuid = '';
       this.onDisconnect?.();
     });
 
@@ -53,7 +76,7 @@ export class LedStrip {
       try {
         const service = await server.getPrimaryService(serviceId);
         const chars = await service.getCharacteristics();
-        const preferred = chars.find((c) => c.uuid.startsWith('0000fff3'));
+        const preferred = chars.find((c) => c.uuid.startsWith('0000fff3') || c.uuid.startsWith('0000ffe1'));
         const writable = chars.find((c) => c.properties.writeWithoutResponse || c.properties.write);
         found = preferred || writable || null;
         if (found) break;
@@ -68,22 +91,78 @@ export class LedStrip {
     }
 
     this.char = found;
+    this.charUuid = found.uuid;
     this.connected = true;
     this.name = this.device.name || 'Tira LED';
-    this.family = this.detectFamily(this.name);
+    this.family = this.familyFor(this.name, this.charUuid);
     await this.power(true);
     await sleep(140);
     return this.name;
   }
 
+  connectNative() {
+    const native = nativeBridge();
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const finish = (fn, value) => {
+        if (settled) return;
+        settled = true;
+        fn(value);
+      };
+
+      window.LucesNativeEvents = {
+        onScan: () => {},
+        onConnected: (name, charUuid) => {
+          this.connected = true;
+          this.name = name || 'Tira LED';
+          this.charUuid = charUuid || '';
+          this.family = this.familyFor(this.name, this.charUuid);
+          this.power(true)
+            .then(() => sleep(140))
+            .then(() => finish(resolve, this.name))
+            .catch(() => finish(resolve, this.name));
+        },
+        onDisconnected: () => {
+          const wasConnected = this.connected;
+          this.connected = false;
+          this.char = null;
+          this.charUuid = '';
+          if (!settled) finish(reject, new Error('La conexión se cerró antes de terminar.'));
+          else if (wasConnected) this.onDisconnect?.();
+        },
+        onError: (message) => {
+          if (!settled) finish(reject, new Error(message || 'No se pudo conectar la tira.'));
+          else this.onError?.(message);
+        },
+      };
+
+      try {
+        native.pickDevice();
+      } catch (err) {
+        finish(reject, err);
+      }
+    });
+  }
+
   disconnect() {
-    try { this.device?.gatt?.disconnect(); } catch { /* ignore */ }
+    if (this.native) {
+      try { nativeBridge()?.disconnect(); } catch { /* ignore */ }
+    } else {
+      try { this.device?.gatt?.disconnect(); } catch { /* ignore */ }
+    }
     this.connected = false;
     this.char = null;
+    this.charUuid = '';
     this.name = '';
   }
 
   async _write(bytes) {
+    if (this.native) {
+      if (!this.connected) return;
+      try { nativeBridge().write(bytesToHex(bytes)); } catch { /* ignore */ }
+      return;
+    }
+
     if (!this.char) return;
     const data = new Uint8Array(bytes);
     try {
@@ -101,6 +180,9 @@ export class LedStrip {
     if (this.family === 'triones') {
       return this._write(on ? [0xcc, 0x23, 0x33] : [0xcc, 0x24, 0x33]);
     }
+    if (this.family === 'ledlamp') {
+      return this._write([0x7e, 0xff, 0x04, on ? 0x01 : 0x00, 0xff, 0xff, 0xff, 0xff, 0xef]);
+    }
     return this._write(on
       ? [0x7e, 0x00, 0x04, 0xf0, 0x00, 0x01, 0xff, 0x00, 0xef]
       : [0x7e, 0x00, 0x04, 0x00, 0x00, 0x00, 0xff, 0x00, 0xef]);
@@ -110,6 +192,9 @@ export class LedStrip {
     if (this.family === 'triones') {
       return this._write([0x56, r & 255, g & 255, b & 255, 0x00, 0xf0, 0xaa]);
     }
+    if (this.family === 'ledlamp') {
+      return this._write([0x7e, 0xff, 0x05, 0x03, r & 255, g & 255, b & 255, 0xff, 0xef]);
+    }
     return this._write([0x7e, 0x00, 0x05, 0x03, r & 255, g & 255, b & 255, 0x00, 0xef]);
   }
 
@@ -117,6 +202,9 @@ export class LedStrip {
     const v = Math.round(Math.max(0, Math.min(100, percent)));
     if (this.family === 'triones') {
       return this._write([0x56, 0x00, 0x00, 0x00, v, 0x0f, 0xaa]);
+    }
+    if (this.family === 'ledlamp') {
+      return this._write([0x7e, 0xff, 0x01, v, 0x00, 0xff, 0xff, 0xff, 0xef]);
     }
     return this._write([0x7e, 0x00, 0x01, 0x01, v, 0x00, 0x00, 0x00, 0xef]);
   }

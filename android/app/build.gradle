@@ -8,6 +8,9 @@ if (keystorePropsFile.exists()) {
   keystoreProps.load(new FileInputStream(keystorePropsFile))
 }
 
+def webRoot = rootProject.projectDir.parentFile
+def generatedWebAssets = file("$buildDir/generated/webassets")
+
 android {
   namespace 'com.luces.app'
   compileSdk 34
@@ -16,12 +19,8 @@ android {
     applicationId 'com.luces.app'
     minSdk 23
     targetSdk 34
-    versionCode 1
-    versionName '1.0'
-    manifestPlaceholders = [
-      siteUrl : (project.findProperty('siteUrl') ?: 'https://urielmktl.github.io/'),
-      siteHost: (project.findProperty('siteHost') ?: 'urielmktl.github.io')
-    ]
+    versionCode (project.findProperty('versionCode') ?: 2) as Integer
+    versionName (project.findProperty('versionName') ?: '1.1')
   }
 
   signingConfigs {
@@ -47,16 +46,42 @@ android {
     }
   }
 
+  buildFeatures {
+    buildConfig true
+  }
+
+  sourceSets {
+    main {
+      assets.srcDirs += [generatedWebAssets]
+    }
+  }
+
   compileOptions {
     sourceCompatibility JavaVersion.VERSION_17
     targetCompatibility JavaVersion.VERSION_17
   }
 }
 
+// Copia la web dentro del APK: la app funciona sin internet.
+tasks.register('syncWebAssets', Copy) {
+  from(webRoot) {
+    into 'src/main/assets/www'
+    include 'index.html'
+    include 'manifest.webmanifest'
+    include 'css/**'
+    include 'js/**'
+    include 'icons/**'
+  }
+}
+
+tasks.named('preBuild').configure {
+  dependsOn 'syncWebAssets'
+}
+
 dependencies {
   implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
-  implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
   implementation 'androidx.appcompat:appcompat:1.7.0'
+  implementation 'androidx.webkit:webkit:1.10.1'
 }
 
 // AndroidX arrastra versiones antiguas de kotlin-stdlib-jdk7/jdk8 que duplican
@@ -68,4 +93,3 @@ configurations.configureEach {
     }
   }
 }
-

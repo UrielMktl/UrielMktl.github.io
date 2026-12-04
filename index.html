@@ -3,7 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="true">
   <meta name="theme-color" content="#04050a" />
+  <meta name="msapplication-TileColor" content="#04050a" />
   <meta name="description" content="Luces reactivas a la música: sincroniza con Spotify, el micrófono o el audio de tu sistema y controla una tira LED." />
   <title>Luces · música reactiva</title>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -34,7 +36,7 @@
       <button id="installBtn" class="icon-btn hidden" type="button" title="Instalar app" aria-label="Instalar app">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
       </button>
-      <a class="icon-btn" href="https://github.com/UrielMktl/UrielMktl.github.io/releases/latest/download/Luces.apk" title="Descargar app para Android (APK)" aria-label="Descargar app para Android (APK)" rel="noopener">
+      <a class="icon-btn" id="apkBtn" href="https://github.com/UrielMktl/UrielMktl.github.io/releases/latest/download/Luces.apk" title="Descargar app para Android (APK)" aria-label="Descargar app para Android (APK)" rel="noopener">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a2 2 0 012 2v12a2 2 0 01-2 2H7a2 2 0 01-2-2V6a2 2 0 012-2z"/><path d="M12 8v6m0 0l-2.5-2.5M12 14l2.5-2.5"/></svg>
       </a>
       <button id="updateBtn" class="icon-btn" type="button" title="Actualizar a la última versión" aria-label="Actualizar a la última versión">
@@ -163,7 +165,7 @@
     <div class="sheet-body">
       <p class="muted" id="bleDiag">Comprobando compatibilidad…</p>
       <ol class="steps">
-        <li>Cierra la app del fabricante (<b>LED BLE</b>, <b>Happy Lighting</b>, etc.). La tira solo acepta <b>una conexión a la vez</b>.</li>
+        <li>Cierra la app del fabricante (<b>LED LAMP</b>, <b>LED BLE</b>, <b>Happy Lighting</b>, etc.). La tira solo acepta <b>una conexión a la vez</b>.</li>
         <li>Enciende la tira; si no aparece, desenchúfala <b>5 segundos</b> y vuelve a conectarla.</li>
         <li>Activa <b>Bluetooth</b> en el teléfono (y <b>Ubicación</b> en Android).</li>
         <li>Pulsa <b>Buscar tiras cercanas</b> y elige tu tira en la lista del navegador.</li>
@@ -175,12 +177,13 @@
       <label class="field">Protocolo (si conecta pero no cambia de color)
         <select id="bleProtocol2">
           <option value="auto">Automático (recomendado)</option>
+          <option value="ledlamp">LED LAMP (Tanguixing) / LEDBLE</option>
           <option value="elk">ELK-BLEDOM / LED BLE / Lotus</option>
           <option value="triones">Triones / Happy Lighting</option>
         </select>
       </label>
       <p class="muted small" id="bleHint">La tira debe ser <b>Bluetooth LE</b>. Las tiras Wi‑Fi (Tuya / Smart Life) no aparecen en esta lista.</p>
-      <p class="muted small">En iPhone/iPad no existe Bluetooth web. Si abriste este enlace dentro de WhatsApp, Instagram o Facebook, ábrelo en <b>Chrome</b>.</p>
+      <p class="muted small" id="bleBrowserNote">En iPhone/iPad no existe Bluetooth web. Si abriste este enlace dentro de WhatsApp, Instagram o Facebook, ábrelo en <b>Chrome</b>.</p>
     </div>
   </dialog>
 
@@ -223,18 +226,19 @@
         <label class="field">Protocolo de la tira
           <select id="bleProtocol">
             <option value="auto">Automático (recomendado)</option>
+            <option value="ledlamp">LED LAMP (Tanguixing) / LEDBLE</option>
             <option value="elk">ELK-BLEDOM / LED BLE / Lotus</option>
             <option value="triones">Triones / Happy Lighting</option>
           </select>
         </label>
-        <p class="muted small" id="bleStatus">Compatible con tiras Bluetooth LE de servicio FFF0/FFF3. Web Bluetooth funciona en Chrome (Android) o Edge/Chrome en la computadora, siempre por HTTPS.</p>
+        <p class="muted small" id="bleStatus">Compatible con tiras Bluetooth LE FFF0/FFF3 y LED LAMP (FFE0/FFE1). En el APK el Bluetooth es nativo; en la web usa Chrome en Android.</p>
         <details class="ble-help">
           <summary>No aparece mi tira o no conecta</summary>
           <ul class="muted small">
-            <li>Solo funciona en <strong>Android con Chrome</strong> (o Edge/Chrome en PC). En iPhone/iPad no existe Bluetooth web.</li>
-            <li>Cierra la app del fabricante (Happy Lighting, LED BLE, etc.): la tira acepta <strong>una sola conexión</strong> a la vez.</li>
+            <li>En el <strong>APK</strong> el Bluetooth es nativo. En la web funciona en <strong>Android con Chrome</strong> (o Edge/Chrome en PC); en iPhone/iPad no existe Bluetooth web.</li>
+            <li>Cierra la app del fabricante (LED LAMP, Happy Lighting, LED BLE, etc.): la tira acepta <strong>una sola conexión</strong> a la vez.</li>
             <li>Apaga y enciende la tira, y acerca el teléfono a 1–2 metros.</li>
-            <li>Activa <strong>Bluetooth</strong> y, en Android, la <strong>Ubicación</strong> y el permiso «Dispositivos cercanos» para Chrome.</li>
+            <li>Activa <strong>Bluetooth</strong> y, en Android, la <strong>Ubicación</strong> y el permiso «Dispositivos cercanos».</li>
             <li>Debe ser una tira <strong>Bluetooth LE</strong>: las tiras Wi‑Fi (Tuya / Smart Life) no aparecen en esta lista.</li>
             <li>Si conecta pero no cambia de color, prueba otro <strong>protocolo</strong> en el selector de arriba.</li>
           </ul>

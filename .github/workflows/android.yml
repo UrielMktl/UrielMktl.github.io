@@ -5,11 +5,20 @@ on:
     branches: [main]
     paths:
       - 'android/**'
+      - 'index.html'
+      - 'manifest.webmanifest'
+      - 'css/**'
+      - 'js/**'
+      - 'icons/**'
       - '.github/workflows/**'
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   apk:
@@ -47,12 +56,18 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: Luces 1.0
+          tag_name: v1.1.0
+          name: Luces 1.1 (offline)
           body: |
             App Android de Luces (música reactiva).
 
+            **Novedades 1.1**
+            - App independiente: ya no abre Chrome.
+            - Funciona sin internet (modo demo y micrófono).
+            - Bluetooth nativo para la tira LED (incluye LED LAMP / Tanguixing).
+            - Spotify sigue disponible cuando hay internet.
+
             Descarga `Luces.apk`, ábrelo en el teléfono y permite la instalación
-            de apps de origen desconocido. Requiere Chrome actualizado.
+            de apps de origen desconocido.
           files: Luces.apk
           overwrite_files: true
