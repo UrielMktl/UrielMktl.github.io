@@ -2,15 +2,33 @@
 
 Una app web tipo *LED BLE / Happy Lighting*, pero enlazada con **Spotify** y con el **audio que estés escuchando**. Las luces de la pantalla siguen el ritmo y, si tienes una tira LED compatible, también puedes enviarle los colores por **Bluetooth**.
 
-No necesita instalación, backend ni dependencias: es HTML + CSS + JavaScript puro.
+- **Web:** <https://urielmktl.github.io/>
+- **APK para Android:** <https://github.com/UrielMktl/UrielMktl.github.io/releases/latest/download/Luces.apk>
+
+No necesita backend ni dependencias: es HTML + CSS + JavaScript puro.
 
 ---
 
-## Inicio rápido
+## App Android (APK)
+
+El APK es una **Trusted Web Activity**: abre la web a pantalla completa usando Chrome, así que conserva el micrófono, el audio y **Web Bluetooth** (la tira LED) sin reimplementar nada.
+
+1. Descarga **`Luces.apk`** desde la web (icono ⤓ arriba) o desde [Releases](https://github.com/UrielMktl/UrielMktl.github.io/releases/latest).
+2. En el teléfono, abre el archivo y permite **instalar apps de origen desconocido** cuando lo pida.
+3. Abre **Luces** desde el cajón de apps.
+
+La app carga siempre la última versión publicada en GitHub Pages, así que no hace falta reinstalar el APK para recibir mejoras.
+
+> El APK se compila automáticamente con GitHub Actions (`.github/workflows/android.yml`) en cada cambio dentro de `android/`. El certificado de firma y su huella SHA-256 están en `android/` y `.well-known/assetlinks.json`, que es lo que permite que Chrome abra la web sin barra de direcciones.
+
+---
+
+## Inicio rápido (en tu PC)
 
 1. Doble clic en **`iniciar.bat`**.
 2. Se abre el navegador en `http://127.0.0.1:8080/`.
 3. Elige una fuente de ritmo: **Demo**, **Spotify**, **Micrófono** o **Sistema**.
+
 
 También puedes arrancarlo a mano:
 
@@ -32,11 +50,16 @@ Spotify ya no entrega el audio ni los datos de ritmo (BPM) a apps nuevas. Por es
 
 1. Entra a <https://developer.spotify.com/dashboard> con tu cuenta.
 2. Crea una app (nombre y descripción libres).
-3. En **Redirect URIs** pega exactamente:
+3. En **Redirect URIs** pega exactamente la URL que muestra la app en **Ajustes → Spotify**:
 
+   ```
+   https://urielmktl.github.io/
+   ```
    ```
    http://127.0.0.1:8080/
    ```
+
+   (Puedes registrar las dos: una para el teléfono y otra para probar en tu PC. La barra final es obligatoria.)
 
 4. Guarda y copia el **Client ID**.
 
