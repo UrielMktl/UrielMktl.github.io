@@ -40,15 +40,18 @@ static const BLEUUID CTRL_CHR("a1b2c3d4-0002-4a5b-8c9d-0123456789ab");
 static const BLEUUID STATUS_CHR("a1b2c3d4-0003-4a5b-8c9d-0123456789ab");
 
 BLECharacteristic statusChr;
+BLEServer bleServer;
 
 volatile int16_t receivedThrottle = 0;
 volatile int16_t receivedSteering = 0;
 volatile uint32_t lastPacket = 0;
+volatile uint32_t connectedAt = 0;
+volatile uint16_t peerHandle = 0;
 
 portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
 
 bool signalOk = false;
-bool clientConnected = false;
+volatile bool clientConnected = false;
 uint32_t lastStatus = 0;
 
 void setLED(bool on) {
@@ -149,15 +152,27 @@ void setup() {
   }
   Serial.println("OK");
 
+  BLESecurity security = BLE.getSecurity();
+  if (security) {
+    auto bonds = security.getBondedDevices();
+    Serial.printf("Emparejamientos guardados: %u\n", (unsigned)bonds.size());
+    for (auto &addr : bonds) {
+      Serial.printf("  bond: %s\n", addr.toString().c_str());
+    }
+  }
+
   BLEServer server = BLE.createServer();
   if (!server) {
     Serial.println("ERROR: no se pudo crear el servidor BLE");
     return;
   }
+  bleServer = server;
 
   server.onConnect([](BLEServer &srv, const BLEConnInfo &conn) {
     (void)srv;
     clientConnected = true;
+    connectedAt = millis();
+    peerHandle = conn.getHandle();
     Serial.printf("BLE conectado: %s (MTU %d)\n",
                   conn.getAddress().toString().c_str(), conn.getMTU());
   });
@@ -165,6 +180,7 @@ void setup() {
   server.onDisconnect([](BLEServer &srv, const BLEConnInfo &conn, uint8_t reason) {
     (void)conn;
     clientConnected = false;
+    peerHandle = 0;
 
     // Corte inmediato: al desconectarse la app los motores se paran.
     portENTER_CRITICAL(&mux);
@@ -174,7 +190,12 @@ void setup() {
     portEXIT_CRITICAL(&mux);
 
     Serial.printf("BLE desconectado (motivo 0x%02X). Motores detenidos.\n", reason);
-    srv.startAdvertising();
+    BTStatus advStatus = srv.startAdvertising();
+    if (advStatus) {
+      Serial.println("Anuncio BLE reanudado.");
+    } else {
+      Serial.printf("ERROR al reanudar anuncio: %s\n", advStatus.toString());
+    }
   });
 
   BLEService svc = server.createService(CTRL_SVC);
@@ -233,6 +254,16 @@ void loop() {
   portEXIT_CRITICAL(&mux);
 
   bool ok = (packetTime != 0) && ((uint32_t)(millis() - packetTime) <= TIMEOUT_MS);
+
+  // Si alguien se conecta (p. ej. el emparejamiento de los ajustes del movil)
+  // pero no envia datos de control en 8 s, se libera la conexion para que el
+  // robot vuelva a anunciarse y la app pueda encontrarlo.
+  if (clientConnected && packetTime == 0 &&
+      (uint32_t)(millis() - connectedAt) > 8000) {
+    Serial.println("BLE sin datos 8 s: liberando conexion");
+    bleServer.disconnect(peerHandle);
+    connectedAt = millis();
+  }
 
   if (ok != signalOk) {
     signalOk = ok;
