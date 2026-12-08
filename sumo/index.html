@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#05060a" />
+  <meta name="description" content="Control Bluetooth para el robot sumo con ESP32-C3." />
+  <title>Sumo · control BLE</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="bar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i></span>
+        <span class="brand-name">SUMO</span>
+        <span class="brand-tag">BLE</span>
+      </div>
+      <button id="connect" class="connect" type="button">Conectar</button>
+    </header>
+
+    <section class="hud" aria-live="polite">
+      <span id="linkChip" class="chip"><i></i><span id="linkText">Sin conexión</span></span>
+      <span id="signalChip" class="chip muted">Señal —</span>
+    </section>
+
+    <section class="pad-wrap">
+      <div id="pad" class="pad" role="application" aria-label="Joystick de control">
+        <span class="axis axis-x" aria-hidden="true"></span>
+        <span class="axis axis-y" aria-hidden="true"></span>
+        <span class="pad-arrow up" aria-hidden="true">▲</span>
+        <span class="pad-arrow down" aria-hidden="true">▼</span>
+        <span class="pad-arrow left" aria-hidden="true">◀</span>
+        <span class="pad-arrow right" aria-hidden="true">▶</span>
+        <span id="knob" class="knob"></span>
+      </div>
+    </section>
+
+    <section class="meters">
+      <div class="meter">
+        <div class="meter-head"><span>Izq.</span><output id="leftOut">0</output></div>
+        <div class="meter-track"><span id="leftBar" class="meter-fill"></span></div>
+      </div>
+      <div class="meter">
+        <div class="meter-head"><span>Der.</span><output id="rightOut">0</output></div>
+        <div class="meter-track"><span id="rightBar" class="meter-fill"></span></div>
+      </div>
+    </section>
+
+    <section class="controls">
+      <label class="power">
+        <span>Potencia <output id="powerOut">100%</output></span>
+        <input id="power" type="range" min="25" max="100" step="5" value="100" />
+      </label>
+      <button id="stop" class="stop" type="button">STOP</button>
+    </section>
+
+    <p id="help" class="help">Enciende el sumo y pulsa <strong>Conectar</strong>.</p>
+
+    <details class="notes">
+      <summary>Cómo funciona</summary>
+      <p>La app envía throttle y giro a 50 Hz por Bluetooth LE. Si deja de llegar
+      señal durante 300 ms, el ESP32-C3 detiene los motores por seguridad.</p>
+      <p>Si alejas el joystick y lo sueltas, el robot se queda quieto pero la señal
+      sigue activa. El botón <strong>STOP</strong> corta la marcha al instante.</p>
+    </details>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

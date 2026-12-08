@@ -13,3 +13,6 @@ luces.apk
 # Sistema
 .DS_Store
 Thumbs.db
+
+# PlatformIO
+.pio/
