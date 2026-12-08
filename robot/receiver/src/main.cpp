@@ -210,7 +210,8 @@ void setup() {
 
   BLEAdvertising adv = BLE.getAdvertising();
   adv.setName(DEVICE_NAME);
-  adv.addServiceUUID(CTRL_SVC);
+  // Sin UUID de servicio en el anuncio: paquete mas corto y compatible con
+  // mas telefonos. La app filtra por nombre y descubre el servicio al conectar.
   status = adv.start();
   if (!status) {
     Serial.printf("ERROR al anunciar (%s)\n", status.toString());

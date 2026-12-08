@@ -340,6 +340,13 @@
     }
   }
 
+  async function openGatt(device) {
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(SVC_UUID);
+    const ctrl = await service.getCharacteristic(CTRL_UUID);
+    return { service, ctrl };
+  }
+
   async function connect() {
     if (!('bluetooth' in navigator)) {
       setHelp('Este navegador no tiene Web Bluetooth. En Android usa <strong>Chrome</strong> y abre esta página por HTTPS.', true);
@@ -352,6 +359,7 @@
     }
 
     setBusy(true);
+    setLink('wait', 'Buscando…');
     setHelp('Buscando el sumo…');
 
     try {
@@ -365,9 +373,25 @@
         device.addEventListener('gattserverdisconnected', handleDisconnected);
       }
 
-      const server = await device.gatt.connect();
-      const service = await server.getPrimaryService(SVC_UUID);
-      const ctrl = await service.getCharacteristic(CTRL_UUID);
+      setLink('wait', 'Conectando…');
+      setHelp('Conectando con el sumo…');
+
+      let link;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          link = await openGatt(device);
+          break;
+        } catch (error) {
+          const final = attempt === 1 || error?.name === 'SecurityError' ||
+                        error?.name === 'NotFoundError';
+          if (final) throw error;
+          if (device.gatt.connected) device.gatt.disconnect();
+          setHelp('Reintentando conexión…');
+          await new Promise((resolve) => setTimeout(resolve, 900));
+        }
+      }
+
+      const { service, ctrl } = link;
 
       state.ctrl = ctrl;
       state.noResponse = ctrl.properties.writeWithoutResponse === true;
@@ -409,8 +433,13 @@
         setHelp('Chrome bloqueó el acceso a Bluetooth. Abre la página por HTTPS o en localhost.', true);
       } else {
         // Si el dispositivo recordado ya no responde, permitir elegir otro.
+        if (state.device?.gatt?.connected) state.device.gatt.disconnect();
         state.device = null;
-        setHelp(`No se pudo conectar: <strong>${error && error.message ? error.message : 'error'}</strong>.`, true);
+        setHelp(
+          `No se pudo conectar: <strong>${error && error.message ? error.message : 'error'}</strong>.<br>` +
+          'Si el móvil emparejó SUMO-C3, elimínalo en <strong>Ajustes → Bluetooth</strong> ' +
+          '(no hace falta emparejar) y vuelve a intentar.', true
+        );
       }
 
       connectBtn.textContent = 'Conectar';
